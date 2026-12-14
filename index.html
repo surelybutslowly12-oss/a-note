@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A.note</title>
+<meta name="description" content="A.note — study and work notes by timeline, past exams, and keywords.">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="A.note">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&amp;family=LXGW+WenKai+TC&amp;family=Noto+Sans+JP:wght@300;400;500&amp;family=Noto+Sans+TC:wght@300;400;500&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <aside id="rail" aria-label="Views">
+    <div class="rail-mark" aria-hidden="true">A.</div>
+    <nav class="rail-nav">
+      <button type="button" class="rail-btn is-active" data-view="timeline">Timeline</button>
+      <button type="button" class="rail-btn" data-view="exams">Exams</button>
+      <button type="button" class="rail-btn" data-view="keywords">Keywords</button>
+    </nav>
+    <div class="rail-bottom">
+      <button type="button" id="rail-settings" class="rail-icon" aria-label="Settings" title="Settings">&#9881;</button>
+      <button type="button" id="rail-add" class="rail-add" aria-label="New note" title="New note">+</button>
+    </div>
+  </aside>
+
+  <main id="main">
+    <header id="topbar">
+      <div class="top-row">
+        <div class="top-title">
+          <span class="app-name">A.note</span>
+          <span id="view-title">Timeline</span>
+          <span id="note-count" class="muted"></span>
+        </div>
+        <button type="button" id="export-pdf" class="text-btn">Export PDF</button>
+      </div>
+      <div class="sync-row">
+        <span id="sync-status" class="sync-status">Not set up</span>
+        <button type="button" id="sync-now" class="text-btn small">Sync</button>
+      </div>
+      <div class="search-row">
+        <span class="search-icon" aria-hidden="true">&#8981;</span>
+        <input id="search" type="search" placeholder="Search titles, content, keywords" autocomplete="off">
+      </div>
+      <div class="filter-row" role="group" aria-label="Category filter">
+        <button type="button" class="filter-btn is-active" data-filter="all">All</button>
+        <button type="button" class="filter-btn" data-filter="study">Study</button>
+        <button type="button" class="filter-btn" data-filter="work">Work</button>
+      </div>
+      <div id="month-strip" class="month-strip" aria-label="Month filter"></div>
+    </header>
+
+    <section id="content" aria-live="polite"></section>
+  </main>
+</div>
+
+<!-- Note detail -->
+<div id="detail" class="sheet" hidden>
+  <div class="sheet-inner">
+    <div class="sheet-top">
+      <button type="button" class="text-btn" data-close="detail">&larr; Back</button>
+      <div class="sheet-actions">
+        <button type="button" class="text-btn" id="detail-pdf">Export PDF</button>
+        <button type="button" class="text-btn" id="detail-edit">Edit</button>
+        <button type="button" class="text-btn danger" id="detail-delete">Delete</button>
+      </div>
+    </div>
+    <div id="detail-body"></div>
+  </div>
+</div>
+
+<!-- Editor -->
+<div id="editor" class="sheet" hidden>
+  <div class="sheet-inner">
+    <div class="sheet-top">
+      <button type="button" class="text-btn" data-close="editor">&larr; Cancel</button>
+      <span id="editor-heading" class="micro-label">New note</span>
+      <button type="button" class="text-btn strong" id="editor-save">Save</button>
+    </div>
+    <form id="editor-form" autocomplete="off">
+      <label class="field">
+        <span class="micro-label">Title</span>
+        <input id="f-title" type="text" placeholder="Title">
+      </label>
+      <label class="field">
+        <span class="micro-label">Content</span>
+        <textarea id="f-body" rows="9" placeholder="Write here"></textarea>
+      </label>
+      <div class="field-row">
+        <label class="field">
+          <span class="micro-label">Date</span>
+          <input id="f-date" type="date">
+        </label>
+        <label class="field">
+          <span class="micro-label">Keywords</span>
+          <input id="f-keywords" type="text" placeholder="keyword, keyword">
+        </label>
+      </div>
+      <div class="field">
+        <span class="micro-label">Type</span>
+        <div class="segmented" id="f-type">
+          <button type="button" data-value="exam" class="is-active">Past exam note</button>
+          <button type="button" data-value="keyword">Keyword note</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="micro-label">Category</span>
+        <div class="segmented" id="f-category">
+          <button type="button" data-value="study" class="is-active">Study</button>
+          <button type="button" data-value="work">Work</button>
+        </div>
+      </div>
+      <div id="exam-fields">
+        <div class="field-row">
+          <label class="field">
+            <span class="micro-label">Exam year</span>
+            <input id="f-year" type="text" placeholder="2025">
+          </label>
+          <label class="field">
+            <span class="micro-label">Question no.</span>
+            <input id="f-question" type="text" placeholder="12">
+          </label>
+        </div>
+        <label class="field">
+          <span class="micro-label">Subject</span>
+          <select id="f-subject">
+            <option value="">—</option>
+            <option value="Planning">Planning</option>
+            <option value="Structure">Structure</option>
+            <option value="Regulations">Regulations</option>
+            <option value="Construction">Construction</option>
+          </select>
+        </label>
+      </div>
+      <button type="button" class="text-btn danger" id="editor-delete" hidden>Delete note</button>
+    </form>
+  </div>
+</div>
+
+<!-- Settings / sync / backup -->
+<div id="settings" class="sheet" hidden>
+  <div class="sheet-inner">
+    <div class="sheet-top">
+      <button type="button" class="text-btn" data-close="settings">&larr; Back</button>
+      <span class="micro-label">Settings</span>
+      <span class="sheet-spacer"></span>
+    </div>
+
+    <h2 class="settings-heading">Sync</h2>
+    <p class="settings-note">
+      Notes sync through a <strong>private</strong> GitHub repository that only you can see.
+      Your token is stored only on this device. Never put the token or your notes in the
+      public app repository, and never paste the token into a chat.
+    </p>
+    <p class="settings-note warn">
+      iPhone: add A.note to the Home Screen <strong>first</strong>, then open the Home Screen
+      icon and enter these settings inside it. The icon app does not inherit Safari tab data,
+      so settings entered in Safari first will look blank in the icon app — just enter them
+      again inside the icon app.
+    </p>
+    <form id="sync-form" autocomplete="off">
+      <label class="field">
+        <span class="micro-label">GitHub owner</span>
+        <input id="s-owner" type="text" placeholder="your-github-username" autocapitalize="none">
+      </label>
+      <label class="field">
+        <span class="micro-label">Private data repository</span>
+        <input id="s-repo" type="text" placeholder="a-note-data" autocapitalize="none">
+      </label>
+      <div class="field-row">
+        <label class="field">
+          <span class="micro-label">Branch</span>
+          <input id="s-branch" type="text" placeholder="main" autocapitalize="none">
+        </label>
+        <label class="field">
+          <span class="micro-label">File path</span>
+          <input id="s-path" type="text" placeholder="notes.json" autocapitalize="none">
+        </label>
+      </div>
+      <label class="field">
+        <span class="micro-label">Fine-grained token (Contents: read and write, this repo only)</span>
+        <input id="s-token" type="password" placeholder="github_pat_…" autocomplete="off">
+      </label>
+      <div class="settings-actions">
+        <button type="button" class="text-btn strong" id="sync-save">Save &amp; sync</button>
+        <button type="button" class="text-btn" id="sync-clear">Clear settings</button>
+      </div>
+      <p id="sync-message" class="settings-note" aria-live="polite"></p>
+    </form>
+
+    <h2 class="settings-heading">Backup</h2>
+    <div class="settings-actions">
+      <button type="button" class="text-btn" id="backup-export">Export JSON</button>
+      <label class="text-btn file-label" for="backup-file">Import JSON</label>
+      <input id="backup-file" type="file" accept="application/json,.json" hidden>
+    </div>
+    <label class="field">
+      <span class="micro-label">Or paste backup JSON</span>
+      <textarea id="backup-paste" rows="4" placeholder="{&quot;notes&quot;:[…]}"></textarea>
+    </label>
+    <button type="button" class="text-btn" id="backup-import-paste">Import pasted JSON</button>
+    <p class="settings-note">Import merges by note, keeping the newest version of each. It does not erase notes that are only on this device.</p>
+  </div>
+</div>
+
+<div id="print-area" aria-hidden="true"></div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
