@@ -3,17 +3,17 @@
 /* Offline app-shell cache. Bump CACHE_NAME when shipping changes.
    Only same-origin GET requests are cached; GitHub API calls and
    Google Fonts always go to the network. */
-var CACHE_NAME = "a-note-v4";
+var CACHE_NAME = "a-note-v5";
 var APP_SHELL = [
   ".",
   "index.html",
   "styles.css",
   "app.js",
   "manifest.webmanifest",
-  "icons/icon-192.png",
-  "icons/icon-512.png",
-  "icons/icon-maskable-512.png",
-  "icons/apple-touch-icon.png"
+  "icon-192.png",
+  "icon-512.png",
+  "icon-maskable-512.png",
+  "apple-touch-icon.png"
 ];
 
 self.addEventListener("install", function (event) {
