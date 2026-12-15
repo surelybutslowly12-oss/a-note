@@ -148,6 +148,21 @@ input, textarea, select { font-family: inherit; color: var(--ink); }
 .detail-meta { font-size: 11px; letter-spacing: .06em; color: var(--grey-light); line-height: 1.9; }
 .detail-keywords { font-family: var(--hand); font-size: 15px; color: var(--grey); margin-top: 6px; }
 .detail-content { margin-top: 26px; font-size: 15.5px; line-height: 1.95; white-space: pre-wrap; word-break: break-word; }
+.note-thumbs { display: flex; gap: 6px; margin-top: 9px; align-items: center; }
+.note-thumbs img { width: 54px; height: 54px; object-fit: cover; border: 1px solid var(--line); }
+.thumb-more { font-size: 11px; color: var(--grey); }
+.detail-images { margin-top: 22px; display: flex; flex-direction: column; gap: 12px; }
+.detail-images img { width: 100%; height: auto; border: 1px solid var(--line); }
+.editor-images { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.editor-images:empty { margin-bottom: 0; }
+.editor-image { position: relative; margin: 0; }
+.editor-image img { width: 76px; height: 76px; object-fit: cover; border: 1px solid var(--line); display: block; }
+.editor-image button {
+  position: absolute; top: -7px; right: -7px; width: 20px; height: 20px;
+  border-radius: 50%; background: #111; color: #fff; font-size: 13px; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+}
+.image-hint { font-size: 11px; color: var(--grey-light); margin: 6px 0 0; }
 
 /* ---------- forms ---------- */
 .field { display: block; margin-bottom: 20px; }
@@ -194,6 +209,8 @@ input, textarea, select { font-family: inherit; color: var(--ink); }
   .print-title { font-family: var(--hand); font-size: 24px; font-weight: 600; line-height: 1.4; margin: 0 0 6px; }
   .print-meta { font-size: 10.5px; letter-spacing: .06em; color: #aaa; margin-bottom: 14px; line-height: 1.8; }
   .print-body { font-size: 13.5px; line-height: 1.95; white-space: pre-wrap; word-break: break-word; }
+  .print-images { margin-bottom: 14px; }
+  .print-images img { max-width: 100%; max-height: 150mm; display: block; margin-bottom: 8px; }
 }
 
 @media (min-width: 760px) {

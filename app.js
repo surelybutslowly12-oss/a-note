@@ -26,6 +26,9 @@ function normalizeNote(raw) {
     keywords: Array.isArray(raw.keywords)
       ? raw.keywords.filter(function (k) { return typeof k === "string" && k.trim(); }).map(function (k) { return k.trim(); })
       : [],
+    images: (Array.isArray(raw.images) ? raw.images : (typeof raw.image === "string" && raw.image ? [raw.image] : []))
+      .filter(function (src) { return typeof src === "string" && src.indexOf("data:image/") === 0; })
+      .slice(0, 12),
     createdAt: Number(raw.createdAt) || 0,
     updatedAt: Number(raw.updatedAt) || 0
   };
@@ -118,6 +121,7 @@ if (typeof document !== "undefined") {
       detailId: null,
       formType: "exam",
       formCategory: "study",
+      formImages: [],
       syncing: false,
       syncTimer: null
     };
@@ -157,7 +161,13 @@ if (typeof document !== "undefined") {
       }
     }
     function saveLocal() {
-      try { localStorage.setItem(DATA_KEY, JSON.stringify(state.data)); } catch (e) { /* storage full/blocked */ }
+      try {
+        localStorage.setItem(DATA_KEY, JSON.stringify(state.data));
+        return true;
+      } catch (e) {
+        toast("Storage full on this device — sync or export a backup now");
+        return false;
+      }
     }
     function loadSyncSettings() {
       try {
@@ -199,11 +209,20 @@ if (typeof document !== "undefined") {
       if (note.date) parts.push(note.date);
       return parts.join(" · ");
     }
+    function noteThumbs(note) {
+      if (!note.images || !note.images.length) return "";
+      var shown = note.images.slice(0, 3).map(function (src) {
+        return '<img src="' + esc(src) + '" alt="">';
+      }).join("");
+      var more = note.images.length > 3 ? '<span class="thumb-more">+' + (note.images.length - 3) + "</span>" : "";
+      return '<div class="note-thumbs">' + shown + more + "</div>";
+    }
     function noteRow(note) {
       var preview = note.body.trim();
       return '<button type="button" class="note-row" data-note="' + esc(note.id) + '">' +
         '<div class="note-title">' + esc(note.title || "Untitled") + "</div>" +
         (preview ? '<div class="note-preview">' + esc(preview) + "</div>" : "") +
+        noteThumbs(note) +
         '<div class="note-meta">' + esc(metaText(note)) + "</div>" +
         (note.keywords.length ? '<div class="note-keywords">' + esc(note.keywords.join("  ")) + "</div>" : "") +
         "</button>";
@@ -372,6 +391,11 @@ if (typeof document !== "undefined") {
         '<h1 class="detail-title">' + esc(note.title || "Untitled") + "</h1>" +
         '<div class="detail-meta">' + esc(metaText(note)) + "</div>" +
         (note.keywords.length ? '<div class="detail-keywords">' + esc(note.keywords.join("  ")) + "</div>" : "") +
+        (note.images && note.images.length
+          ? '<div class="detail-images">' + note.images.map(function (src) {
+              return '<img src="' + esc(src) + '" alt="">';
+            }).join("") + "</div>"
+          : "") +
         '<div class="detail-content">' + esc(note.body) + "</div>";
       openSheet("detail");
     }
@@ -379,6 +403,39 @@ if (typeof document !== "undefined") {
     function setSegmented(id, value) {
       document.querySelectorAll("#" + id + " button").forEach(function (btn) {
         btn.classList.toggle("is-active", btn.dataset.value === value);
+      });
+    }
+    function renderEditorImages() {
+      $("f-images").innerHTML = state.formImages.map(function (src, i) {
+        return '<figure class="editor-image"><img src="' + esc(src) + '" alt="">' +
+          '<button type="button" data-remove-image="' + i + '" aria-label="Remove image">&times;</button></figure>';
+      }).join("");
+    }
+    function compressImageFile(file) {
+      return new Promise(function (resolve, reject) {
+        var url = URL.createObjectURL(file);
+        var img = new Image();
+        img.onload = function () {
+          URL.revokeObjectURL(url);
+          try {
+            var attempt = function (maxSide, quality) {
+              var scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+              var canvas = document.createElement("canvas");
+              canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+              canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+              var ctx = canvas.getContext("2d");
+              ctx.fillStyle = "#fff";
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              return canvas.toDataURL("image/jpeg", quality);
+            };
+            var out = attempt(1280, 0.82);
+            if (out.length > 900000) out = attempt(960, 0.72);
+            resolve(out);
+          } catch (e) { reject(e); }
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("image decode failed")); };
+        img.src = url;
       });
     }
     function openEditor(id) {
@@ -394,6 +451,8 @@ if (typeof document !== "undefined") {
       $("f-year").value = note ? note.examYear : "";
       $("f-question").value = note ? note.questionNo : "";
       $("f-subject").value = note ? note.subject : "";
+      state.formImages = note && note.images ? note.images.slice() : [];
+      renderEditorImages();
       $("editor-delete").hidden = !note;
       setSegmented("f-type", state.formType);
       setSegmented("f-category", state.formCategory);
@@ -415,10 +474,11 @@ if (typeof document !== "undefined") {
         subject: state.formType === "keyword" ? "" : $("f-subject").value,
         questionNo: state.formType === "keyword" ? "" : $("f-question").value.trim(),
         keywords: parseKeywords($("f-keywords").value),
+        images: state.formImages.slice(),
         createdAt: existing ? existing.createdAt : now,
         updatedAt: now
       };
-      if (!note.title && !note.body.trim()) { toast("Write a title or some content first"); return; }
+      if (!note.title && !note.body.trim() && !note.images.length) { toast("Write a title or some content first"); return; }
       state.data = mergeData(state.data, { notes: [note], tombstones: [] });
       saveLocal();
       closeSheet("editor");
@@ -452,6 +512,11 @@ if (typeof document !== "undefined") {
           '<h1 class="print-title">' + esc(note.title || "Untitled") + "</h1>" +
           '<div class="print-meta">' + esc(metaText(note)) +
           (note.keywords.length ? "<br>" + esc(note.keywords.join("  ")) : "") + "</div>" +
+          (note.images && note.images.length
+            ? '<div class="print-images">' + note.images.map(function (src) {
+                return '<img src="' + esc(src) + '" alt="">';
+              }).join("") + "</div>"
+            : "") +
           '<div class="print-body">' + esc(note.body) + "</div></article>";
       });
       $("print-area").innerHTML = html;
@@ -532,9 +597,27 @@ if (typeof document !== "undefined") {
         if (res.status === 404) return { exists: false, sha: null, data: { notes: [], tombstones: [] } };
         if (!res.ok) throw new Error("GitHub " + res.status);
         return res.json().then(function (json) {
-          var data = { notes: [], tombstones: [] };
-          try { data = JSON.parse(decodeBase64Utf8(json.content || "")); } catch (e) { /* empty/corrupt file: treat as empty */ }
-          return { exists: true, sha: json.sha, data: normalizeData(data) };
+          function parseRemote(text) {
+            if (!text && !json.size) return { exists: true, sha: json.sha, data: { notes: [], tombstones: [] } };
+            var data;
+            try { data = JSON.parse(text); } catch (e) {
+              /* Never treat an unreadable remote file as empty: syncing
+                 would then push local notes over it and lose the rest. */
+              throw new Error("remote notes unreadable, not overwriting");
+            }
+            return { exists: true, sha: json.sha, data: normalizeData(data) };
+          }
+          if (json.content && json.encoding !== "none") {
+            return parseRemote(decodeBase64Utf8(json.content));
+          }
+          /* Files over 1 MB come back with empty content; fetch raw instead. */
+          return fetch(contentsUrl(settings) + "?ref=" + encodeURIComponent(settings.branch), {
+            headers: Object.assign({}, githubHeaders(settings), { "Accept": "application/vnd.github.raw+json" }),
+            cache: "no-store"
+          }).then(function (rawRes) {
+            if (!rawRes.ok) throw new Error("GitHub " + rawRes.status);
+            return rawRes.text();
+          }).then(parseRemote);
         });
       });
     }
@@ -664,6 +747,28 @@ if (typeof document !== "undefined") {
         exportPdf(notes, label);
       });
       $("editor-save").addEventListener("click", saveEditor);
+      $("f-image-file").addEventListener("change", function (event) {
+        var files = Array.prototype.slice.call(event.target.files || []);
+        event.target.value = "";
+        if (!files.length) return;
+        var room = 12 - state.formImages.length;
+        if (room <= 0) { toast("Up to 12 images per note"); return; }
+        if (files.length > room) toast("Up to 12 images per note");
+        files.slice(0, room).reduce(function (chain, file) {
+          return chain.then(function () {
+            return compressImageFile(file).then(function (src) {
+              state.formImages.push(src);
+              renderEditorImages();
+            }).catch(function () { toast("That image could not be read"); });
+          });
+        }, Promise.resolve());
+      });
+      $("f-images").addEventListener("click", function (event) {
+        var btn = event.target.closest("[data-remove-image]");
+        if (!btn) return;
+        state.formImages.splice(Number(btn.dataset.removeImage), 1);
+        renderEditorImages();
+      });
       $("editor-delete").addEventListener("click", function () { deleteNote(state.editingId); });
       $("editor-form").addEventListener("submit", function (event) { event.preventDefault(); saveEditor(); });
       $("f-type").addEventListener("click", function (event) {
