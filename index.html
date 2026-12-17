@@ -29,7 +29,6 @@
     </nav>
     <div class="rail-bottom">
       <button type="button" id="rail-settings" class="rail-icon" aria-label="Settings" title="Settings">&#9881;</button>
-      <button type="button" id="rail-add" class="rail-add" aria-label="New note" title="New note">+</button>
     </div>
   </aside>
 
@@ -41,7 +40,10 @@
           <span id="view-title">Timeline</span>
           <span id="note-count" class="muted"></span>
         </div>
-        <button type="button" id="export-pdf" class="text-btn">Export PDF</button>
+        <div class="top-actions">
+          <button type="button" id="export-pdf" class="text-btn">Export PDF</button>
+          <button type="button" id="rail-add" class="rail-add" aria-label="New note" title="New note">+</button>
+        </div>
       </div>
       <div class="sync-row">
         <span id="sync-status" class="sync-status">Not set up</span>

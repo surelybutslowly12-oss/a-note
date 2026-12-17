@@ -3,7 +3,7 @@
 /* Offline app-shell cache. Bump CACHE_NAME when shipping changes.
    Only same-origin GET requests are cached; GitHub API calls and
    Google Fonts always go to the network. */
-var CACHE_NAME = "a-note-v5";
+var CACHE_NAME = "a-note-v6";
 var APP_SHELL = [
   ".",
   "index.html",

@@ -57,8 +57,9 @@ input, textarea, select { font-family: inherit; color: var(--ink); }
 .rail-bottom { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 18px; }
 .rail-icon { font-size: 16px; color: var(--grey-light); line-height: 1; padding: 6px; }
 .rail-icon:hover { color: var(--ink); }
+.top-actions { display: flex; align-items: center; gap: 14px; }
 .rail-add {
-  width: 34px; height: 34px; border: 1px solid var(--ink); border-radius: 50%;
+  width: 30px; height: 30px; flex: 0 0 auto; border: 1px solid var(--ink); border-radius: 50%;
   font-size: 19px; line-height: 1; font-weight: 300;
   display: flex; align-items: center; justify-content: center;
 }
